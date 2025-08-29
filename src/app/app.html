@@ -1,0 +1,57 @@
+<h1> Dashboard de Vendas</h1>
+<p>Olá! Meu nome é: {{ nome }}</p>
+
+<div class="filtros">
+  <h2> Filtros</h2>
+  <input type="text" placeholder="CPF do comprador" [(ngModel)]="filtroCpf">
+  <input type="text" placeholder="Matrícula do vendedor" [(ngModel)]="filtroMatricula">
+  <input type="number" placeholder="Valor mínimo" [(ngModel)]="filtroValorMin">
+  <input type="number" placeholder="Valor máximo" [(ngModel)]="filtroValorMax">
+  <input type="number" placeholder="Qtd mínima" [(ngModel)]="filtroQtdMin">
+  <input type="number" placeholder="Qtd máxima" [(ngModel)]="filtroQtdMax">
+  <button (click)="limparFiltros()">Limpar Filtros</button>
+</div>
+
+<h2> Lista de Vendas</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Data</th>
+      <th>Valor (R$)</th>
+      <th>Quantidade</th>
+      <th>CPF do Comprador</th>
+      <th>Matrícula do Vendedor</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let venda of vendasFiltradas">
+      <td>{{ venda.data }}</td>
+      <td>{{ venda.valor | currency:'BRL' }}</td>
+      <td>{{ venda.quantidade }}</td>
+      <td>{{ venda.cpfComprador }}</td>
+      <td>{{ venda.matriculaVendedor }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<p class="lucro">Lucro Total: {{ lucroTotal | currency:'BRL' }}</p>
+<!--Funcionalidade desabilitada no momento-->
+<!--<div class="grafico">
+  <h2> Análise de Vendas</h2>
+
+  <div class="botoes-grafico">
+    <button (click)="alternarGrafico('bar')"> Barras</button>
+    <button (click)="alternarGrafico('line')">Linhas</button>
+    <button (click)="alternarGrafico('pie')"> Pizza</button>
+  </div>
+
+  <canvas baseChart
+    [data]="chartData"
+    [options]="chartOptions"
+    [type]="chartType">
+  </canvas>
+</div>
+-->
+
+<router-outlet />
+<p>END component APP</p>
