@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BaseChartDirective } from 'ng2-charts';
@@ -16,7 +15,7 @@ interface Venda {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, BaseChartDirective],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -31,29 +30,31 @@ export class App {
     { data: '2025-08-15', valor: 220.75, quantidade: 3, cpfComprador: '159.753.486-44', matriculaVendedor: 'V002' },
   ];
 
-  // filtros
-  filtroCpf: string = '';
-  filtroMatricula: string = '';
+  filtroCpf = '';
+  filtroMatricula = '';
   filtroValorMin: number | null = null;
   filtroValorMax: number | null = null;
   filtroQtdMin: number | null = null;
   filtroQtdMax: number | null = null;
 
+  chartType: ChartType = 'bar';
+  mostrarGrafico = true;
+
+  private coresContraste = ['#ff6f61', '#6a5acd', '#00c853', '#ffeb3b', '#ff4081'];
+
   get vendasFiltradas(): Venda[] {
-    return this.vendas.filter(v => {
-      return (
-        (!this.filtroCpf || v.cpfComprador.includes(this.filtroCpf)) &&
-        (!this.filtroMatricula || v.matriculaVendedor.includes(this.filtroMatricula)) &&
-        (this.filtroValorMin === null || v.valor >= this.filtroValorMin) &&
-        (this.filtroValorMax === null || v.valor <= this.filtroValorMax) &&
-        (this.filtroQtdMin === null || v.quantidade >= this.filtroQtdMin) &&
-        (this.filtroQtdMax === null || v.quantidade <= this.filtroQtdMax)
-      );
-    });
+    return this.vendas.filter(v =>
+      (!this.filtroCpf || v.cpfComprador.includes(this.filtroCpf)) &&
+      (!this.filtroMatricula || v.matriculaVendedor.includes(this.filtroMatricula)) &&
+      (this.filtroValorMin === null || v.valor >= this.filtroValorMin) &&
+      (this.filtroValorMax === null || v.valor <= this.filtroValorMax) &&
+      (this.filtroQtdMin === null || v.quantidade >= this.filtroQtdMin) &&
+      (this.filtroQtdMax === null || v.quantidade <= this.filtroQtdMax)
+    );
   }
 
   get lucroTotal(): number {
-    return this.vendasFiltradas.reduce((acc, v) => acc + (v.valor * v.quantidade), 0);
+    return this.vendasFiltradas.reduce((acc, v) => acc + v.valor * v.quantidade, 0);
   }
 
   limparFiltros() {
@@ -65,30 +66,75 @@ export class App {
     this.filtroQtdMax = null;
   }
 
-  //  Tipo de gráfico (alternável)
-  chartType: ChartType = 'bar';
+  alternarGrafico(tipo: ChartType) {
+    this.mostrarGrafico = false;
+    setTimeout(() => {
+      this.chartType = tipo;
+      this.mostrarGrafico = true;
+    }, 0);
+  }
 
-  //  Dados do gráfico (baseado nas vendas filtradas)
-  get chartData(): ChartData<'bar'> {
-    if (this.vendasFiltradas.length === 0) {
-      return { labels: [], datasets: [] };
+  get chartData(): ChartData<ChartType> {
+    switch (this.chartType) {
+      case 'line':
+        return this.getLineChartData() as ChartData<'line'>;
+      case 'pie':
+        return this.getPieChartData() as ChartData<'pie'>;
+      default:
+        return this.getBarChartData() as ChartData<'bar'>;
     }
+  }
 
+  getLineChartData(): ChartData<'line'> {
+    const labels = this.vendasFiltradas.map(v => v.data);
+    const data = this.vendasFiltradas.map(v => v.valor * v.quantidade);
+    return {
+      labels,
+      datasets: [{
+        label: 'Lucro por Data (R$)',
+        data,
+        borderColor: '#ff6f61',
+        backgroundColor: 'rgba(255, 111, 97, 0.3)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#ff6f61'
+      }]
+    };
+  }
+
+  getPieChartData(): ChartData<'pie'> {
     const totals: Record<string, number> = {};
     this.vendasFiltradas.forEach(v => {
-      totals[v.matriculaVendedor] = (totals[v.matriculaVendedor] || 0) + (v.valor * v.quantidade);
+      totals[v.matriculaVendedor] = (totals[v.matriculaVendedor] || 0) + v.valor * v.quantidade;
     });
-
     return {
       labels: Object.keys(totals),
-      datasets: [
-        {
-          label: 'Lucro por Vendedor (R$)',
-          data: Object.values(totals),
-          backgroundColor: ['#61dafb', '#00eaff', '#00ffb3', '#ffaa00'],
-          borderRadius: 8
-        }
-      ]
+      datasets: [{
+        label: 'Lucro por Vendedor',
+        data: Object.values(totals),
+        backgroundColor: this.coresContraste,
+        borderColor: '#1a1a1a',
+        borderWidth: 2
+      }]
+    };
+  }
+
+  getBarChartData(): ChartData<'bar'> {
+    const totals: Record<string, number> = {};
+    this.vendasFiltradas.forEach(v => {
+      totals[v.matriculaVendedor] = (totals[v.matriculaVendedor] || 0) + v.valor * v.quantidade;
+    });
+    return {
+      labels: Object.keys(totals),
+      datasets: [{
+        label: 'Lucro por Vendedor (R$)',
+        data: Object.values(totals),
+        backgroundColor: this.coresContraste,
+        borderColor: '#1a1a1a',
+        borderWidth: 2,
+        borderRadius: 6
+      }]
     };
   }
 
@@ -96,26 +142,23 @@ export class App {
     responsive: true,
     plugins: {
       legend: {
-        labels: {
-          color: '#e0e0e0',
-          font: { size: 14 }
-        }
+        display: false // 👈 Remove o retângulo colorido da legenda
+      },
+      tooltip: {
+        backgroundColor: '#333',
+        titleColor: '#ffffff',
+        bodyColor: '#ffffff'
       }
     },
     scales: {
       x: {
-        ticks: { color: '#e0e0e0' },
-        grid: { color: '#444' }
+        ticks: { color: '#ffffff' },
+        grid: { color: '#555' }
       },
       y: {
-        ticks: { color: '#e0e0e0' },
-        grid: { color: '#444' }
+        ticks: { color: '#ffffff' },
+        grid: { color: '#555' }
       }
     }
   };
-
-  //  Alternar gráfico
-  alternarGrafico(tipo: ChartType) {
-    this.chartType = tipo;
-  }
 }
