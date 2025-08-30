@@ -142,7 +142,7 @@ export class App {
     responsive: true,
     plugins: {
       legend: {
-        display: false // 👈 Remove o retângulo colorido da legenda
+        display: false //  Remove o retângulo colorido da legenda
       },
       tooltip: {
         backgroundColor: '#333',
@@ -162,3 +162,4 @@ export class App {
     }
   };
 }
+
